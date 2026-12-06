@@ -245,14 +245,16 @@ responde, no se inventa un saldo: reintenta más tarde o avisa al profesor.
 
 ## UD3: explotación asistida por Metasploit RPC
 
-Esta entrega se publicará en la rama `ud3-alumnado`, separada de `main` para
-conservar las versiones anteriores. Cuando el profesor anuncie que está disponible,
-actualiza las referencias y cámbiate a ella:
+La entrega de UD3 ya está disponible en `main`, la rama predeterminada del repositorio.
+Si ya tenías una copia de `aap-base`, actualízala así:
 
 ```bash
-git fetch origin
-git switch --track -c ud3-alumnado origin/ud3-alumnado
+git switch main
+git pull --ff-only
 ```
+
+La rama `ud3-alumnado` se conserva como referencia de esta entrega; puedes trabajar
+desde `main` sin cambiar de rama.
 
 La fase de explotación está en `explotar.py`; las fases anteriores siguen disponibles
 en `lanzar.py` (UD1) y `enumerar.py` (UD2). Se recomienda hacer commit/tag de cada
