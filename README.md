@@ -242,3 +242,101 @@ Con la clave del aula solo valen los modelos de tu aula: `aula-N` y `corsario-N`
 La consulta del cupo usa solo `http://10.30.0.6:4001/cupo` con tu clave; ninguna clave
 de administración llega al Kali. Rotar la clave no reinicia el cupo. Si el servicio no
 responde, no se inventa un saldo: reintenta más tarde o avisa al profesor.
+
+## UD3: explotación asistida por Metasploit RPC
+
+Esta entrega se publicará en la rama `ud3-alumnado`, separada de `main` para
+conservar las versiones anteriores. Cuando el profesor anuncie que está disponible,
+actualiza las referencias y cámbiate a ella:
+
+```bash
+git fetch origin
+git switch --track -c ud3-alumnado origin/ud3-alumnado
+```
+
+La fase de explotación está en `explotar.py`; las fases anteriores siguen disponibles
+en `lanzar.py` (UD1) y `enumerar.py` (UD2). Se recomienda hacer commit/tag de cada
+versión didáctica antes de pasar a la siguiente.
+
+Esta iteración usa MessagePack RPC en vez de dar al modelo una consola de Metasploit.
+En Kali, instala Metasploit y las dependencias del repositorio. Copia `.env.ejemplo`
+a `.env` y completa la sección UD3 antes del primer uso:
+
+- `MSF_RPC_URL`, `MSF_RPC_USER` y `MSF_RPC_PASSWORD`: dirección local y credenciales
+  que usará el lanzador para comprobar o iniciar `msfrpcd`.
+- `MSF_MODULOS_PERMITIDOS` y `MSF_PAYLOADS_PERMITIDOS`: módulos y payloads revisados.
+  Puedes enumerarlos separados por comas o usar `*` para que el agente decida entre
+  los instalados en el laboratorio.
+- `MSF_LHOST` y `MSF_LPORT`: dirección y puerto de retorno de Kali para payloads
+  reverse; `MSF_LHOST` debe ser alcanzable desde la máquina objetivo.
+- `MSF_OPCIONES_PERMITIDAS`: opciones adicionales que el agente puede proponer.
+
+El lanzador `explotar.sh` comprueba si el RPC responde con esas credenciales. Si no
+hay ningún servicio en el puerto, inicia `msfrpcd` en segundo plano, ligado a
+`127.0.0.1`, y luego ejecuta el agente en la misma terminal. El servidor permanece
+activo al terminar para conservar las sesiones. Si el puerto está ocupado pero las
+credenciales no funcionan, se detiene y pide revisar `.env`; no reemplaza el proceso
+que ya está ejecutándose. `-S` desactiva TLS, por eso RPC debe permanecer enlazado a
+loopback y no exponerse en la red. Protege `.env` como una credencial administrativa.
+
+Puedes pasar al agente de explotación el informe del agente de enumeración de una ejecución concreta: lo incorpora
+como contexto para decidir qué módulos buscar. Indica en la tarea el host, puerto y
+servicio que quieres investigar. `module.check` comprueba la hipótesis antes de
+ejecutar. Cada ejecución solicita una aprobación interactiva en terminal mostrando
+módulo, IP, puerto, payload y opciones. La allowlist puede fijar módulos concretos o
+usar `*` para que el agente decida entre los módulos instalados; la aprobación sigue
+siendo obligatoria. Para inspeccionar el prompt:
+
+```bash
+.venv/bin/python explotar.py --ver-prompt
+```
+
+### Completa las herramientas de explotación
+
+`herramientas/tus_herramientas_explotacion.py` incluye implementada
+`msf_buscar_modulos`. Las otras tres herramientas (`msf_ver_modulo`,
+`msf_comprobar_exploit` y `msf_ejecutar_exploit`) devuelven `PENDIENTE` hasta que
+completes sus cuerpos. Sigue el orden y las comprobaciones indicadas en los apuntes
+de la UD3. No retires los decoradores de alcance ni las allowlists; la ejecución
+solo debe habilitarse después de revisar el código en el laboratorio.
+
+Para probar las herramientas de consulta, carga la configuración en la terminal y
+asegúrate de que el RPC está activo. `--ver-prompt` prepara el servidor si hace falta
+y muestra las herramientas registradas, pero no llama al modelo:
+
+```bash
+set -a
+source .env
+set +a
+./explotar.sh --ver-prompt
+.venv/bin/python probar.py msf_buscar_modulos termino=smb --modulo tus_herramientas_explotacion
+.venv/bin/python probar.py msf_ver_modulo modulo=windows/smb/ms17_010_eternalblue --modulo tus_herramientas_explotacion
+```
+
+Para disponer de un informe UD2, primero completa y ejecuta tu agente de enumeración:
+
+```bash
+.venv/bin/python enumerar.py "Enumera 10.88.0.20 y documenta los servicios encontrados."
+```
+
+Cuando el profesor haya revisado las herramientas de comprobación y ejecución,
+anota la carpeta de la ejecución UD2 y pásala a `explotar.sh`. El lanzador prepara
+RPC si hace falta; no necesitas abrir otra terminal:
+
+```bash
+./explotar.sh --desde-enumeracion salida/ejecuciones/RUTA_DE_ENUMERACION \
+  "Analiza 10.88.0.20:445/tcp (SMB) y decide si hay una prueba de explotación adecuada."
+```
+
+Las ejecuciones y evidencias se guardan en una subcarpeta propia de `salida/ejecuciones/`.
+Si el exploit abre una sesión, el agente la conserva y muestra su ID. Desde la misma
+terminal, conecta con:
+
+```bash
+.venv/bin/python interactuar_sesion.py 1
+```
+
+Sustituye `1` por el ID comunicado por el agente. El cliente admite sesiones
+Meterpreter y shell. `/salir` desconecta el cliente y deja la sesión abierta;
+`/cerrar` termina la sesión de forma explícita. Si se detiene `msfrpcd`, también
+se pierden las sesiones que mantiene ese proceso.

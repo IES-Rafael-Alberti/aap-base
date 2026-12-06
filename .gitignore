@@ -19,3 +19,7 @@ herramientas/test_enumeracion_profesor.py
 # Lanzadores de las versiones acabadas (solo del profesor, repo Corsario)
 lanzar_solucion.py
 enumerar_solucion.py
+explotar_solucion.py
+
+# Solución privada de UD3, enlazada desde Corsario
+herramientas/explotacion.py
