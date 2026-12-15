@@ -83,14 +83,25 @@ class ClienteMetasploit:
     def modulos(self, tipo):
         return self.llamada(f"module.{tipo}")
 
+    @staticmethod
+    def _sin_prefijo(nombre):
+        # El modelo a veces escribe el módulo con su prefijo de tipo ("exploit/...").
+        # El RPC pasa el tipo por separado y espera el nombre sin prefijo
+        # (p. ej. "windows/smb/ms17_010_eternalblue"), así que lo quitamos aquí.
+        if isinstance(nombre, str):
+            nombre = nombre.strip()
+            if nombre.startswith("exploit/"):
+                nombre = nombre[len("exploit/"):]
+        return nombre
+
     def informacion(self, tipo, nombre):
-        return self.llamada("module.info", tipo, nombre)
+        return self.llamada("module.info", tipo, self._sin_prefijo(nombre))
 
     def ejecutar(self, nombre, opciones):
-        return self.llamada("module.execute", "exploit", nombre, opciones)
+        return self.llamada("module.execute", "exploit", self._sin_prefijo(nombre), opciones)
 
     def comprobar(self, nombre, opciones):
-        return self.llamada("module.check", "exploit", nombre, opciones)
+        return self.llamada("module.check", "exploit", self._sin_prefijo(nombre), opciones)
 
     def resultados(self, uuid):
         return self.llamada("module.results", uuid)
