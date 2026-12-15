@@ -20,6 +20,9 @@ def _local(herramienta):
 
 def _modulo_permitido(modulo: str, rpc) -> bool:
     """Solo permite módulos revisados en .env; '*' limita la búsqueda a los instalados."""
+    # Los nombres instalados van sin el prefijo de tipo; quítalo si el modelo lo puso.
+    if isinstance(modulo, str) and modulo.startswith("exploit/"):
+        modulo = modulo[len("exploit/"):]
     permitidos = {x.strip() for x in os.environ.get("MSF_MODULOS_PERMITIDOS", "").split(",") if x.strip()}
     if modulo in permitidos:
         return True
